@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { Script } from 'node:vm'
-import { build, stampChanges } from '../scripts/build.mjs'
+import { build, stampChanges, textSitemap } from '../scripts/build.mjs'
 import { mergeDraws } from '../scripts/snapshot.mjs'
 import { sitemap } from '../scripts/pages.mjs'
 
@@ -48,6 +48,13 @@ test('the real archive produces a matching issue index, detail pages, sitemap an
   const [base, ...existing] = locations(await source('sitemap.xml'))
   const urls = locations(await file('sitemap.xml'))
   assert.equal(new Set(urls).size, urls.length)
+  assert.equal(await file('sitemap.txt'), urls.join('\n') + '\n')
+  for (const url of urls) {
+    const path = url.slice(base.length)
+    const page = await file(path === '' || path.endsWith('/') ? path + 'index.html' : path)
+    assert.ok(page.includes('rel="canonical" href="' + url + '"'))
+    assert.doesNotMatch(page, /<a\b[^>]*\shref="[^"]*index\.html/)
+  }
   assert.deepEqual(urls.sort(), [base, ...existing, base + 'results/', ...rows.map(d => base + detail(d))].sort())
   assert.ok(home.includes(`rel="canonical" href="${base}"`))
   assert.ok(history.includes(`rel="canonical" href="${base}results/"`))
@@ -64,7 +71,7 @@ test('the real archive produces a matching issue index, detail pages, sitemap an
     assert.ok(html.includes(`rel="canonical" href="${base}${detail(row)}"`))
     assert.ok(html.includes(`第 ${row.drawNumber} 期`))
     assert.ok(html.includes(`datetime="${row.drawDate}"`))
-    assert.ok(html.includes(`href="../index.html#draw-${issue(row)}"`))
+    assert.ok(html.includes(`href="../#draw-${issue(row)}"`))
     assert.deepEqual(Array.from(html.matchAll(/<b>(\d\d)<\/b>/g), m => m[1]), [...row.numbers, row.extraNumber])
     assert.equal(html.includes('<table>'), row.payoutDetails.length > 0)
     for (const neighbor of [rows[i - 1], rows[i + 1]].filter(Boolean)) {
@@ -79,8 +86,8 @@ test('the real archive produces a matching issue index, detail pages, sitemap an
   new Script(await file('filter.js'), { filename: 'filter.js' })
   for (const guide of ['en.html', 'check-numbers.html', 'draw-calendar.html', 'draw-reminders.html']) {
     const html = await file(guide)
-    assert.match(html, /href="index\.html#check"/)
-    assert.match(html, /href="results\/index\.html"/)
+    assert.match(html, /href="\.\/#check"/)
+    assert.match(html, /href="results\/"/)
   }
   const names = await readdir(output)
   for (const name of ['.github', '.git', '.env', 'data', 'scripts', 'tests', 'checker-core.mjs']) {
@@ -107,6 +114,8 @@ test('previews mark each generated page noindex and refuse even mocked refreshes
     'check-numbers.html','draw-reminders.html','draw-calendar.html','en.html', ...rows.map(detail)]) {
     assert.match(await file(name), noindex)
   }
+  assert.ok((await file(detail(recent))).includes('href="../index.html#draw-24-001"'))
+  assert.ok((await file('en.html')).includes('href="results/index.html"'))
   await assert.rejects(run({ preview: true, refresh: true }), /Preview/)
   assert.deepEqual(JSON.parse(await read(archive)), rows)
 })
@@ -120,6 +129,15 @@ test('only the configured public Google marker is produced, outside the sitemap'
   await run({verification})
   assert.equal(await file(verification),'google-site-verification: '+verification)
   assert.ok(!(await file('sitemap.xml')).includes(verification))
+  assert.ok(!(await file('sitemap.txt')).includes(verification))
+})
+
+test('sitemap publication rejects missing, duplicate or off-site entries', async () => {
+  const [home] = locations(await source('sitemap.xml'))
+  const entry = '<url><loc>'+home+'</loc></url>'
+  assert.throws(() => textSitemap(entry, ['index.html','results/index.html']), /Missing/)
+  assert.throws(() => textSitemap(entry+entry,['index.html']), /duplicate/)
+  assert.throws(() => textSitemap(entry.replace(home,'https://other.test/'),['index.html']), /Unexpected/)
 })
 
 test('a future archive cannot replace the site', async t => {
@@ -159,6 +177,7 @@ test('refresh adds a new issue and later dividends without replacing history or 
       assert.doesNotMatch(page, /<table>/)
     }
     const urls = locations(await file('sitemap.xml'))
+    assert.equal(await file('sitemap.txt'), urls.join('\n') + '\n')
     for (const draw of expected) assert.equal(urls.filter(url => url.endsWith('/' + detail(draw))).length, 1)
   }
   assert.equal(calls, 3)

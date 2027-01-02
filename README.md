@@ -38,6 +38,12 @@ node scripts/preview.mjs
 - 檢查網站首頁、任一舊期、新一期、稍後派彩及原有私隱政策連結。在 Search Console 核對 `https://ahohty41.github.io/mark6-phone-app/sitemap.xml`、索引狀態及搜尋成效。Google Play 安裝及排名分開評估。需要暫停時將 `SITE_AUTO_UPDATE` 關閉並確認現有工作已結束。
 - 參考 [GitHub Pages 工作流程](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)、[排程觸發](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)及 [Google Sitemap 指引](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)。
 
+## 搜尋引擎擷取與索引
+
+- 正式站以 [XML Sitemap](https://ahohty41.github.io/mark6-phone-app/sitemap.xml) 提供網址、語言和更新日期，同步產生 [純文字 Sitemap](https://ahohty41.github.io/mark6-phone-app/sitemap.txt)，每行一個完整網址。兩份清單隨同一次建站更新，不另行查詢伺服器。若有重複、遺漏或非本站內容網址，建置會停止。驗證檔不列入清單。
+- 正式頁以目錄網址連回首頁和歷史紀錄，與標準網址一致。本機預覽保留 index.html 方便直接開啟。測試時由歷史詳情按「核對」確認仍會選中該期。
+- 如 Search Console 顯示「無法擷取」，先核對網址前綴、實際 HTTP 回應、人工判決處罰及「測試線上網址」內的檢索和擷取狀態。可用純文字清單獨立檢查。即時測試、Sitemap 探索數及已編入索引數應分開核對。毋須逐期重交或為 XML 本身要求建立索引。
+
 ## 資料來源
 
 首次匯入的 25/072 至 26/137 期號碼節選自[彩友圈](https://cyq369.top/)的[歷史資料集](https://github.com/marksixdata/marksix-draws-dataset)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 標註。限香港資料，套用統一日期、期數、兩位數號碼及排序。第 27/001 期結果、該期及第 26/136 期派彩按 App 既有公開結果畫面整理。其餘歷史派彩沒有預填。以上資料未向馬會重新查詢，僅供參考。

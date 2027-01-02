@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 
 const prefix = '/mark6-phone-app/'
-const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',xml:'application/xml',jpg:'image/jpeg',png:'image/png'}
+const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',xml:'application/xml',txt:'text/plain; charset=utf-8',jpg:'image/jpeg',png:'image/png'}
 const site = new URL('../_site/',import.meta.url)
 const server = createServer(async (req,res) => {
   const path = req.url.split('?')[0]
@@ -10,7 +10,7 @@ const server = createServer(async (req,res) => {
   if (path === '/') return res.writeHead(302,{Location:prefix}).end()
   if (!path.startsWith(prefix)) return res.writeHead(404).end()
   const file = path.slice(prefix.length) + (path.endsWith('/')?'index.html':'')
-  const match = /^(?:results\/|art\/)?[\w-]+\.(html|css|png|jpg|js|xml)$/.exec(file)
+  const match = /^(?:results\/|art\/)?[\w-]+\.(html|css|png|jpg|js|xml|txt)$/.exec(file)
   if (!match) return res.writeHead(404).end()
   try {
     const data = await readFile(new URL(file,site))

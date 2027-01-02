@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir, copyFile, rename } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fetchSnapshot, mergeDraws } from './snapshot.mjs'
-import { homePage, historyPage, drawPage, sitemap } from './pages.mjs'
+import { base, homePage, historyPage, drawPage, sitemap } from './pages.mjs'
 import { slug } from './display.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -22,6 +22,25 @@ export function render(draws, index, xml, preview, stored = draws) {
   ])
   draws.forEach((d,i) => files.set('results/'+slug(d)+'.html',drawPage(draws,i,preview)))
   return files
+}
+
+// Same public URLs in both formats. Fail before publishing if the XML and
+// the actual static pages diverge. Verification files are not content pages.
+export function textSitemap(xml, paths) {
+  const pages = new Set(paths.map(path => base + path.replace(/(^|\/)index\.html$/, '$1')))
+  const links = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1])
+  for (const url of links) {
+    if (!pages.delete(url)) throw new Error('Unexpected or duplicate sitemap URL')
+  }
+  if (!links.length || pages.size) throw new Error('Missing sitemap URL')
+  return links.join('\n') + '\n'
+}
+
+// Keep explicit filenames for file:// previews. On Pages link directly
+// to the canonical directory while preserving the checker fragment.
+function directoryLinks(html) {
+  return html.replace(/(<a\b[^>]*?\shref=")((?:\.\.\/)?(?:results\/)?)index\.html(?=["#])/g,
+    (_, start, folder) => start + (folder || './'))
 }
 
 export function serialize(draws) {
@@ -66,8 +85,6 @@ export async function build({ preview = false, refresh = false, origin, fetchImp
   const files = render(draws, await read('index.html'), await read('sitemap.xml'), preview,stored)
   files.set('checker.js',await bundle())
   files.set('filter.js',await read('scripts/filter.js'))
-  // Google requires this public marker at the URL prefix for ongoing verification.
-  if (!preview && verification) files.set(verification, 'google-site-verification: '+verification)
   for (const name of guides) {
     const english = name === 'en.html'
     const nav = english ? '<nav aria-label="Main navigation">' : '<nav aria-label="使用教學">'
@@ -79,11 +96,16 @@ export async function build({ preview = false, refresh = false, origin, fetchImp
     files.set(name,html.replace(nav, nav + '\n        ' + links))
   }
 
+  const pages = [...files.keys(), ...assets].filter(name => name.endsWith('.html'))
+  files.set('sitemap.txt', textSitemap(files.get('sitemap.xml'), pages))
+  // Google requires this public marker at the URL prefix for ongoing verification.
+  if (!preview && verification) files.set(verification, 'google-site-verification: '+verification)
+
   // The Pages artifact is assembled only from the whitelist. No checkout,
   // workflow, source tree, env file, test fixture or editor file is copied.
   for (const folder of ['results','art','ios/1.0.20-10']) await mkdir(join(output,folder), {recursive:true})
   for (const asset of assets) {
-    if (preview && asset.endsWith('.html')) files.set(asset,await read(asset))
+    if (asset.endsWith('.html')) files.set(asset,await read(asset))
     else await copyFile(join(root,asset),join(output,asset))
   }
   if (preview) {
@@ -93,7 +115,10 @@ export async function build({ preview = false, refresh = false, origin, fetchImp
       }
     }
   }
-  for (const [name, text] of files) await writeFile(join(output,name), text)
+  for (const [name, text] of files) {
+    const content = !preview && name.endsWith('.html') ? directoryLinks(text) : text
+    await writeFile(join(output,name), content)
+  }
   if (refresh) {
     await writeFile(archive+'.tmp', serialize(stored))
     await rename(archive+'.tmp',archive)
