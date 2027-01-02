@@ -28,6 +28,12 @@
 <h2>資料收集 / Data Collection</h2>
 <p>毋須註冊。語言設定、求籤紀錄、收藏、提醒及開獎快取留在裝置。開獎查詢不會傳送你的選號。提醒由裝置排程，可於設定關閉。</p>
 <p class="bilingual">No registration is required. Preferences, generated numbers, favorites, reminders and cached draws stay on your device. Draw requests do not include your picks. You can turn off local reminders in Settings.</p>
+<h3>號碼簿備份 / Saved set backups</h3>
+<p>Android 版由 1.0.26 起，歷史對獎和多期核對都在裝置處理。你可自行選擇收藏，透過系統檔案選擇器匯出未加密的 JSON 檔案。檔案包含所選號碼、膽拖分組、名稱、分類及核對期數，不包含提醒設定、廣告偏好或選號紀錄。程式不會把備份上傳到我們的伺服器或交給廣告服務。還原時會先顯示預覽，確認後才合併。</p>
+<p class="bilingual">From Android version 1.0.26, past and multi-draw checks run on your device. You can use the system file picker to export selected sets to an unencrypted JSON file. It contains the numbers, bankers and legs, names, groups and draw ranges you select. It excludes reminders, ad preferences and pick history. The app does not upload backups to our servers or send them to ad services. Restoring a backup requires your confirmation after a preview.</p>
+<p>任何可讀取備份檔的人都能看到內容。請選擇私人儲存位置，並留意裝置或檔案服務的同步設定。清除程式資料或解除安裝不會自動移除另存的備份。請自行在儲存位置刪除不再需要的副本。</p>
+<p class="bilingual">Anyone with access to the file can read its contents. Choose a private location and check your device or file provider's sync settings. Clearing app data or uninstalling the app does not automatically remove exported files. Delete unwanted copies where you saved them.</p>
+
 <h3>開獎資料 / Draw results</h3>
 <p>查詢開獎資料時，Vercel 會處理 IP 地址。為防止濫用，伺服器使用由 IP 衍生的代碼在 Upstash 進行每分鐘流量限制。此計數器不使用原始 IP 地址。服務供應商的日誌按各自政策保留。</p>
 <p class="bilingual">Vercel processes your IP address when you request results. To prevent abuse, our server uses a derived identifier instead of the raw IP for per-minute rate limiting with Upstash. Provider logs are subject to the retention practices of <a href="https://vercel.com/legal/privacy-policy">Vercel</a> and <a href="https://upstash.com/trust/privacy.pdf">Upstash</a>.</p>
